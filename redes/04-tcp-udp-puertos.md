@@ -112,34 +112,88 @@ Muchos protocolos tienen una versión **insegura** y una **segura**. El examen s
 - Si hay **RDP (3389)** abierto a Internet, es un blanco común de ataques de fuerza bruta.
 
 
-Puertos esenciales
-Un puerto es solo un número que indica a qué servicio va el tráfico dentro de un equipo. Los números son una convención (los define IANA), no una diferencia técnica. Para Security+ lo importante es saber cada pareja: protocolo inseguro y su reemplazo seguro.
+# 04 - Puertos esenciales
 
-Transferencia de archivos y acceso remoto
-FTP usa los puertos 20 y 21 (el 21 para comandos y login, el 20 para datos) y sirve para subir archivos, por ejemplo un sitio web al hosting con FileZilla. Su problema es que todo viaja en texto plano, así que con Wireshark se ven el usuario, la clave y los archivos. En su lugar uso SFTP (22), que funciona dentro de SSH, o FTPS (989/990), que es FTP con TLS.
+Un puerto es solo un número que indica a qué servicio va el tráfico dentro de un equipo. Los números son una convención (los define IANA), no una diferencia técnica.
 
-SSH usa el puerto 22 y sirve para administrar remotamente servidores y equipos de red, como cuando entro a mi VPS a reiniciar Nginx. SSH es seguro por sí mismo; el riesgo está en configurarlo mal, permitiendo login con contraseña y con el usuario root, porque bots prueban miles de claves por fuerza bruta. Lo correcto es usar llaves SSH, desactivar el login de root y usar fail2ban.
+> Para Security+ lo importante es saber cada pareja: **protocolo inseguro → reemplazo seguro**.
 
-Telnet usa el puerto 23 y es una terminal remota antigua, por ejemplo para entrar a un router viejo. No transfiere archivos: envía comandos, y todo, incluida la contraseña, va en texto plano. Se reemplaza por SSH (22).
+---
 
-RDP usa el puerto 3389 y es el escritorio remoto de Windows, por ejemplo cuando soporte TI entra al PC de un usuario. Dejarlo abierto a internet es una de las entradas favoritas del ransomware. Solo debe usarse a través de una VPN, con NLA y MFA.
+## Transferencia de archivos y acceso remoto
 
-Correo
-SMTP es el protocolo estándar para enviar correo en todo internet, no solo en Gmail. El puerto 25 es para que un servidor de correo entregue a otro servidor, y el 587 es para que un cliente o una app envíe correo con usuario y clave usando STARTTLS, que sube la conexión a TLS. La otra opción segura es SMTPS (465), cifrado desde el inicio.
+### FTP (20/21)
+- **Uso:** subir archivos, por ejemplo un sitio web al hosting con FileZilla. El 21 lleva comandos y login, el 20 los datos.
+- **Problema:** todo viaja en texto plano; con Wireshark se ven usuario, clave y archivos.
+- **Solución:** SFTP (22), que funciona dentro de SSH, o FTPS (989/990), que es FTP con TLS.
 
-POP3 (110) descarga el correo al equipo y lo borra del servidor, e IMAP (143) lo deja en el servidor para verlo igual en el celular y en el PC. Ambos envían las credenciales en texto plano, así que se usan sus versiones con TLS: POP3S (995) e IMAPS (993).
+### SSH (22)
+- **Uso:** administrar remotamente servidores y equipos de red, como entrar a mi VPS a reiniciar Nginx.
+- **Problema:** SSH es seguro por sí mismo; el riesgo es configurarlo mal (login con contraseña y root permitido), porque bots prueban miles de claves por fuerza bruta.
+- **Solución:** llaves SSH, desactivar el login de root (`PermitRootLogin no`) y fail2ban.
 
-Web y nombres
-DNS usa el puerto 53 y traduce nombres a IP, como cuando el navegador busca la IP de google.com. Sin protección se puede envenenar la caché (spoofing) y cualquiera ve mis consultas. DNSSEC firma las respuestas, y DoH (443) o DoT (853) cifran la consulta.
+### Telnet (23)
+- **Uso:** terminal remota antigua, por ejemplo para entrar a un router viejo. No transfiere archivos, envía comandos.
+- **Problema:** todo va en texto plano, incluida la contraseña.
+- **Solución:** SSH (22).
 
-HTTP usa el puerto 80 y es la web sin cifrar, por lo que formularios y cookies se pueden interceptar (man-in-the-middle). Se reemplaza por HTTPS (443) con HSTS, que obliga al navegador a usar siempre HTTPS. En HTTPS lo vulnerable son las versiones antiguas, SSL y TLS 1.0/1.1; lo correcto es TLS 1.2 o 1.3.
+### RDP (3389)
+- **Uso:** escritorio remoto de Windows, por ejemplo cuando soporte TI entra al PC de un usuario.
+- **Problema:** abierto a internet es una de las entradas favoritas del ransomware.
+- **Solución:** usarlo solo a través de VPN, con NLA y MFA.
 
-Redes corporativas
-SNMP usa los puertos 161 y 162 (traps) y sirve para monitorear equipos de red, por ejemplo Zabbix leyendo la CPU de un switch. Las versiones 1 y 2c envían la community string en texto plano; SNMPv3 agrega autenticación y cifrado.
+---
 
-LDAP usa el puerto 389 y sirve para consultar directorios como Active Directory, por ejemplo cuando una app valida a un empleado. Las credenciales viajan en texto plano, así que se usa LDAPS (636).
+## Correo
 
-SMB usa el puerto 445 para carpetas e impresoras compartidas en Windows. SMBv1 fue explotado por EternalBlue en WannaCry. Se usa SMBv3 con cifrado y el 445 nunca se expone a internet.
+### SMTP (25 / 587 / 465)
+- **Uso:** protocolo estándar para enviar correo en todo internet (no solo Gmail).
+  - **25:** un servidor de correo entrega a otro servidor.
+  - **587:** un cliente o app envía correo con usuario y clave usando STARTTLS, que sube la conexión a TLS.
+  - **465 (SMTPS):** cifrado desde el inicio.
+- **Problema:** SMTP sin cifrar deja los correos legibles en tránsito.
+- **Solución:** 587 con STARTTLS o 465.
 
-Idea clave
-Casi todos los inseguros fallan por lo mismo: envían credenciales en texto plano. La solución casi siempre es la versión del mismo protocolo con TLS o SSH, y no exponer a internet los servicios internos (SMB, RDP, bases de datos).
+### POP3 (110) e IMAP (143)
+- **Uso:** POP3 descarga el correo al equipo y lo borra del servidor; IMAP lo deja en el servidor para verlo igual en el celular y en el PC.
+- **Problema:** ambos envían las credenciales en texto plano.
+- **Solución:** POP3S (995) e IMAPS (993).
+
+---
+
+## Web y nombres
+
+### DNS (53)
+- **Uso:** traduce nombres a IP, como cuando el navegador busca la IP de google.com.
+- **Problema:** se puede envenenar la caché (spoofing) y cualquiera ve mis consultas.
+- **Solución:** DNSSEC firma las respuestas; DoH (443) o DoT (853) cifran la consulta.
+
+### HTTP (80) y HTTPS (443)
+- **Uso:** HTTP es la web sin cifrar; HTTPS es la web con TLS.
+- **Problema:** en HTTP, formularios y cookies se pueden interceptar (man-in-the-middle). En HTTPS lo vulnerable son las versiones antiguas: SSL y TLS 1.0/1.1.
+- **Solución:** HTTPS con HSTS (obliga al navegador a usar siempre HTTPS) y solo TLS 1.2 o 1.3.
+
+---
+
+## Redes corporativas
+
+### SNMP (161/162)
+- **Uso:** monitorear equipos de red, por ejemplo Zabbix leyendo la CPU de un switch. El 162 recibe las alertas (traps).
+- **Problema:** v1 y v2c envían la community string en texto plano.
+- **Solución:** SNMPv3, que agrega autenticación y cifrado.
+
+### LDAP (389)
+- **Uso:** consultar directorios como Active Directory, por ejemplo cuando una app valida a un empleado.
+- **Problema:** las credenciales viajan en texto plano.
+- **Solución:** LDAPS (636).
+
+### SMB (445)
+- **Uso:** carpetas e impresoras compartidas en Windows.
+- **Problema:** SMBv1 fue explotado por EternalBlue en WannaCry.
+- **Solución:** SMBv3 con cifrado y nunca exponer el 445 a internet.
+
+---
+
+## Idea clave
+
+Casi todos los inseguros fallan por lo mismo: **envían credenciales en texto plano**. La solución casi siempre es la versión del mismo protocolo con TLS o SSH, y no exponer a internet los servicios internos (SMB, RDP, bases de datos).
